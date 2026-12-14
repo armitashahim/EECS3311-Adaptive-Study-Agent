@@ -28,6 +28,10 @@ public final class CliOptions {
                   --no-llm         run without the AI assistant (AI commands report that it is off)
                   --echo           print each command before its output (on by default with --input)
               -h, --help           show this help and exit
+                  --eval-session   KUMA evaluation mode (used alone): read one JSON request per
+                                   line on standard input, answer each with one JSON line.
+                                   Needs LLM_API_KEY in the environment; uses an empty
+                                   temporary data file; PDFs come from EVAL_ASSETS_DIR (default samples)
 
             Exit status: 0 if every command succeeded, 1 if any command failed,
             2 if the options were invalid.

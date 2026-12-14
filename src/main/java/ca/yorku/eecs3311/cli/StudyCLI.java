@@ -101,6 +101,9 @@ public class StudyCLI {
      * 0 if every command succeeded, 1 if a command failed, 2 if the options were invalid.
      */
     static int launch(String[] args, InputStream stdin, PrintStream out, PrintStream err) {
+        if (args != null && args.length == 1 && args[0].equals("--eval-session")) {
+            return launchEvalSession(stdin, out, err);
+        }
         CliOptions options;
         try {
             options = CliOptions.parse(args);
@@ -144,6 +147,42 @@ public class StudyCLI {
             err.println("Error: " + e.getMessage());
             return 2;
         }
+    }
+
+    /**
+     * Runs the KUMA evaluation session. Standard output is reserved for its JSON replies, so
+     * anything else that writes to System.out while it runs is sent to standard error.
+     */
+    private static int launchEvalSession(InputStream stdin, PrintStream out, PrintStream err) {
+        PrintStream original = System.out;
+        System.setOut(err);
+        try {
+            return EvalSession.launch(stdin, out, err, System.getenv());
+        } finally {
+            System.setOut(original);
+        }
+    }
+
+    // ===== Session state, read by the evaluation session =====
+
+    int failedCommandCount() {
+        return failedCommands;
+    }
+
+    boolean hasPendingProposal() {
+        return pendingProposal != null;
+    }
+
+    int pendingDraftCount() {
+        return pendingDrafts.size();
+    }
+
+    boolean hasQuizInProgress() {
+        return currentQuiz != null;
+    }
+
+    int pendingRecommendationCount() {
+        return pendingRecommendations.size();
     }
 
     /**

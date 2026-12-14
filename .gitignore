@@ -10,3 +10,12 @@ target/
 build/
 out/
 data/
+
+# Local tooling
+.claude/
+CLAUDE.md
+
+# KUMA course template: build outputs and local runs
+KUMA-Java/course-demo/my-agent.jar
+KUMA-Java/course-demo/results/
+KUMA-Java/course-demo/java-example/target/

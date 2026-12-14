@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import ca.yorku.eecs3311.ai.LLMClient;
 import ca.yorku.eecs3311.application.ScriptedLlm;
 import ca.yorku.eecs3311.material.TestPdfs;
 import ca.yorku.eecs3311.model.AcademicTask;
@@ -25,10 +26,13 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.DayOfWeek;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -401,6 +405,110 @@ class EvalSessionTest {
 
         assertTrue(llm.prompts.get(1).contains("SYSTEM: Your last reply was not a JSON object"));
         assertTrue(result.output(0).contains("1. courses  [ok]"));
+    }
+
+    // ===== Time budget =====
+
+    /** A clock that only moves when the test advances it. */
+    private static final class MutableClock extends Clock {
+        private Instant now = Instant.parse("2030-01-01T00:00:00Z");
+
+        void advance(Duration duration) {
+            now = now.plus(duration);
+        }
+
+        @Override
+        public ZoneId getZone() {
+            return ZoneOffset.UTC;
+        }
+
+        @Override
+        public Clock withZone(ZoneId zone) {
+            return this;
+        }
+
+        @Override
+        public Instant instant() {
+            return now;
+        }
+    }
+
+    /** An LLM whose calls take the given times, in order (no time once the list runs out). */
+    private static LLMClient slow(ScriptedLlm llm, MutableClock timer, Duration... perCall) {
+        List<Duration> delays = new ArrayList<>(List.of(perCall));
+        return prompt -> {
+            if (!delays.isEmpty()) {
+                timer.advance(delays.remove(0));
+            }
+            return llm.generate(prompt);
+        };
+    }
+
+    private EvalSession timedSession(LLMClient llm, MutableClock timer) {
+        return new EvalSession(llm, repository, CLOCK, assets, timer,
+                EvalSession.DEFAULT_TIME_BUDGET);
+    }
+
+    @Test
+    void noNewRoundOrSummaryStartsOnceTheBudgetIsUsedUp() {
+        MutableClock timer = new MutableClock();
+        ScriptedLlm llm = new ScriptedLlm(commands(false, "courses"),
+                commands(true, "tasks 1"), "This summary must not be requested.");
+
+        Result result = run(timedSession(slow(llm, timer, Duration.ofSeconds(91)), timer),
+                request("1", "List my courses and tasks"));
+
+        assertEquals(0, result.status());
+        assertEquals(1, llm.prompts.size());
+        assertTrue(result.output(0).contains("1. courses  [ok]\n   1. Algorithms"));
+        assertFalse(result.output(0).contains("tasks 1"));
+        assertTrue(result.output(0).endsWith("Summary:\nStopped: this message reached its time "
+                + "limit of 90 seconds. The AI summary was skipped to stay within the time "
+                + "limit; the actions above show what happened."), result.output(0));
+    }
+
+    @Test
+    void aSlowLastRoundStillRunsItsCommandsButSkipsTheSummary() {
+        MutableClock timer = new MutableClock();
+        ScriptedLlm llm = new ScriptedLlm(commands(true, "course-add Physics"),
+                "This summary must not be requested.");
+
+        Result result = run(timedSession(slow(llm, timer, Duration.ofSeconds(95)), timer),
+                request("1", "Add a course called Physics"));
+
+        assertEquals(1, llm.prompts.size());
+        assertTrue(result.output(0).contains("1. course-add Physics  [ok]\n   Course added."));
+        assertTrue(result.output(0).contains("The AI summary was skipped"));
+        assertEquals(2, repository.getCourses().size());
+    }
+
+    @Test
+    void workJustUnderTheBudgetContinuesNormally() {
+        MutableClock timer = new MutableClock();
+        ScriptedLlm llm = new ScriptedLlm(commands(false, "courses"),
+                commands(true, "tasks 1"), "Here are your courses and tasks.");
+
+        Result result = run(timedSession(
+                slow(llm, timer, Duration.ofSeconds(80), Duration.ofSeconds(9)), timer),
+                request("1", "List my courses and tasks"));
+
+        assertEquals(3, llm.prompts.size());
+        assertTrue(result.output(0).contains("2. tasks 1  [ok]"));
+        assertTrue(result.output(0).endsWith("Summary:\nHere are your courses and tasks."));
+    }
+
+    @Test
+    void theBudgetStartsAgainForEachInput() {
+        MutableClock timer = new MutableClock();
+        ScriptedLlm llm = new ScriptedLlm(commands(true, "courses"),
+                commands(true, "courses"), "You have one course.");
+
+        Result result = run(timedSession(slow(llm, timer, Duration.ofSeconds(120)), timer),
+                String.join("\n", request("1", "List my courses"),
+                        request("2", "List my courses again")));
+
+        assertTrue(result.output(0).contains("The AI summary was skipped"));
+        assertTrue(result.output(1).endsWith("Summary:\nYou have one course."));
     }
 
     // ===== LLM failures =====

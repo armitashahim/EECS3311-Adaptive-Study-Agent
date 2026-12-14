@@ -27,6 +27,8 @@ import java.nio.file.InvalidPathException;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -52,11 +54,17 @@ import java.util.stream.Stream;
  * never run; a command that saves a proposal runs only when the current input asks for it and
  * the proposal was shown in an earlier input; PDFs may only be read from the assets folder.
  * Standard output carries JSON replies only.
+ *
+ * <p>Each input has a time budget (90 s by default; the runner gives up after 120 s). Once it
+ * is used up, no new translator round and no summary call is started; the reply then lists
+ * the actions already taken with a fixed summary.
  */
 final class EvalSession {
     static final int MAX_ROUNDS = 4;
     static final int MAX_ACTIONS = 15;
     private static final int MAX_SUMMARY_LENGTH = 1500;
+    /** The runner fails a Case when one input takes over 120 s; this leaves room to finish. */
+    static final Duration DEFAULT_TIME_BUDGET = Duration.ofSeconds(90);
     private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();
     private static final DateTimeFormatter NOW_FORMAT =
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm, EEEE", Locale.ROOT);
@@ -91,6 +99,8 @@ final class EvalSession {
     private final LLMClient llm;
     private final StudyApplication application;
     private final Clock clock;
+    private final Clock timer;
+    private final Duration timeBudget;
     private final Path assetsDir;
     private final ByteArrayOutputStream captured = new ByteArrayOutputStream();
     private final StudyCLI cli;
@@ -100,11 +110,26 @@ final class EvalSession {
      * @param assetsDir the only folder PDF commands may read from; may be null (no PDFs)
      */
     EvalSession(LLMClient llm, LocalRepository repository, Clock clock, Path assetsDir) {
-        if (llm == null || repository == null || clock == null) {
+        this(llm, repository, clock, assetsDir, clock, DEFAULT_TIME_BUDGET);
+    }
+
+    /**
+     * @param timer      measures how long the current input has taken (separate from
+     *                   {@code clock}, the application's notion of "now", so tests can
+     *                   advance one without the other)
+     * @param timeBudget after this much time on one input, no new translator round and no
+     *                   summary call is started
+     */
+    EvalSession(LLMClient llm, LocalRepository repository, Clock clock, Path assetsDir,
+                Clock timer, Duration timeBudget) {
+        if (llm == null || repository == null || clock == null || timer == null
+                || timeBudget == null || timeBudget.isNegative()) {
             throw new IllegalArgumentException("Evaluation session dependencies cannot be null.");
         }
         this.llm = llm;
         this.clock = clock;
+        this.timer = timer;
+        this.timeBudget = timeBudget;
         this.assetsDir = assetsDir == null ? null : assetsDir.toAbsolutePath().normalize();
         this.application = new StudyApplication(repository, clock, llm);
         this.cli = new StudyCLI(application, new ByteArrayInputStream(new byte[0]),
@@ -213,6 +238,7 @@ final class EvalSession {
 
     /** Translates one input into commands, runs them and builds the reply text. */
     String answer(String input) {
+        Instant started = timer.instant();
         List<Action> actions = new ArrayList<>();
         Set<String> producedThisInput = new HashSet<>();
         String serviceProblem = null;
@@ -221,6 +247,10 @@ final class EvalSession {
         boolean finished = false;
 
         for (int round = 1; round <= MAX_ROUNDS && !finished; round++) {
+            if (outOfTime(started)) {
+                stopReason = timeLimitNote();
+                break;
+            }
             String reply;
             try {
                 reply = llm.generate(translatorPrompt(input, actions, retryNote));
@@ -257,7 +287,8 @@ final class EvalSession {
         }
 
         StringBuilder text = new StringBuilder(formatActions(actions));
-        text.append("\nSummary:\n").append(summary(input, actions, serviceProblem, stopReason));
+        text.append("\nSummary:\n").append(
+                summary(input, actions, serviceProblem, stopReason, outOfTime(started)));
         return text.toString();
     }
 
@@ -389,11 +420,16 @@ final class EvalSession {
     }
 
     private String summary(String input, List<Action> actions, String serviceProblem,
-                           String stopReason) {
+                           String stopReason, boolean outOfTime) {
         if (serviceProblem != null) {
             return "The AI assistant could not be used (" + serviceProblem + "), so this request "
                     + (actions.isEmpty() ? "was not carried out. Nothing was changed."
                     : "was only partly carried out: only the actions listed above were run.");
+        }
+        if (outOfTime) {
+            return (stopReason == null ? timeLimitNote() : stopReason)
+                    + " The AI summary was skipped to stay within the time limit; the actions "
+                    + "above show what happened.";
         }
         StringBuilder prompt = new StringBuilder();
         prompt.append("You are the Adaptive Study Agent replying to a student. Write a short ")
@@ -456,6 +492,15 @@ final class EvalSession {
     }
 
     // ===== Helpers =====
+
+    private boolean outOfTime(Instant started) {
+        return Duration.between(started, timer.instant()).compareTo(timeBudget) >= 0;
+    }
+
+    private String timeLimitNote() {
+        return "Stopped: this message reached its time limit of " + timeBudget.toSeconds()
+                + " seconds.";
+    }
 
     /** Runs one CLI command and returns what it printed. */
     private String capture(String line) {

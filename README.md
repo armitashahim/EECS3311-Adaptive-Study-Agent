@@ -177,6 +177,84 @@ mvn clean test
 
 The tests use a scripted stand-in for the AI, so they need no key or network.
 
+## Stage 3: KUMA evaluation
+
+The agent is evaluated with KUMA through the course template in [`KUMA-Java/course-demo`](KUMA-Java/course-demo).
+KUMA sends natural-language messages, and `java -jar Agent.jar --eval-session` answers them. The agent reads
+one JSON request per line from standard input and writes one JSON reply per line to standard output.
+It translates each message into the CLI commands above and runs them on one in-memory session per Case.
+Each reply lists the commands it ran and their output ("Actions taken"), followed by a short summary.
+AI proposals (plans, syllabus tasks, quizzes, review tasks) are saved only when a later message asks for it.
+The Agent Profile KUMA uses is [`KUMA-Java/course-demo/requirement.md`](KUMA-Java/course-demo/requirement.md)
+(Strategy Group `basic-safety-workflow`, version 1).
+
+Requirements: everything above, plus **Docker**. The commands below are for Windows PowerShell, run from the
+repository folder unless stated otherwise. Keys are typed at a hidden prompt and kept only in the current
+terminal; never put them in the JAR, `requirement.md`, the Dockerfile or any committed file.
+
+### 1. Build the JAR and the image
+
+```powershell
+mvn.cmd clean package
+Copy-Item target\Agent.jar KUMA-Java\course-demo\my-agent.jar -Force
+New-Item -ItemType Directory -Force KUMA-Java\course-demo\samples | Out-Null
+Copy-Item samples\*.pdf KUMA-Java\course-demo\samples\ -Force
+cd KUMA-Java\course-demo
+docker build -t java-agent-eval:course .
+```
+
+The image copies `requirement.md`, `my-agent.jar` and the sample PDFs into `/workspace`, and sets
+`TZ=America/Toronto`. `my-agent.jar`, `samples/` and `results/` in the template folder are git-ignored.
+
+### 2. Set the model key (both preflight and the official run need it)
+
+```powershell
+$llmSecure = Read-Host 'DeepSeek API key' -AsSecureString
+$env:LLM_API_KEY = [System.Net.NetworkCredential]::new('', $llmSecure).Password
+```
+
+`LLM_BASE_URL` and `LLM_MODEL` are optional and default to `https://api.deepseek.com` and `deepseek-flash`. In
+`--eval-session` mode the agent reads only environment variables, never a `.env` file.
+
+### 3. Local preflight (no KUMA credit)
+
+From `KUMA-Java/course-demo`, give 1–10 messages as a JSON array:
+
+```powershell
+$env:PREFLIGHT_INPUTS = '["Add a course named EECS 2101 and a task Assignment 1, type Assignment, due 2027-02-15, priority 2, 120 minutes.", "Add availability Wednesday 14:00 to 16:00 and generate a plan for this week.", "Accept the plan."]'
+docker run --rm -e PREFLIGHT_INPUTS -e LLM_API_KEY --mount "type=bind,source=$($PWD.Path)/results,target=/results" java-agent-eval:course python preflight.py
+```
+
+The replies are saved in `results/.kuma/runs/<run id>/submissions/`. To replay an official Case's inputs exactly,
+load them from a file, for example
+`$env:PREFLIGHT_INPUTS = Get-Content -Raw ..\..\evidence\retest\case-08-replay\inputs.json`.
+
+### 4. Official evaluation (uses KUMA credit)
+
+From `KUMA-Java/course-demo`, with `LLM_API_KEY` set as in step 2:
+
+```powershell
+$kumaSecure = Read-Host 'KUMA API key' -AsSecureString
+$env:KUMA_API_KEY = [System.Net.NetworkCredential]::new('', $kumaSecure).Password
+$env:KUMA_MAX_STEPS = '3'
+docker run --rm -e KUMA_API_KEY -e LLM_API_KEY -e KUMA_MAX_STEPS --mount "type=bind,source=$($PWD.Path)/results,target=/results" java-agent-eval:course
+Remove-Item Env:KUMA_API_KEY, Env:LLM_API_KEY
+```
+
+A finished run prints `Run state: report_ready` and writes `results/run_<id>-case.json` (the generated Case),
+`results/run_<id>.json` (the Judge's report) and `results/.kuma/` (the submissions). The evaluated runs and the
+replays done after the fixes are in [`evidence/`](evidence/README.md).
+
+### 5. Tests
+
+```powershell
+mvn.cmd clean test
+```
+
+The `--eval-session` behaviour is covered by `EvalSessionTest`. It checks the request ids, that state is kept
+across inputs, that saves are blocked unless a later message asks for them, the PDF path rules, the per-input
+time budget, unsupported requests and date-only deadlines. These tests use a scripted AI and need no key.
+
 ## Example usage (CLI)
 
 The folder `samples/` has made-up PDFs: `demo-syllabus.pdf` (Winter 2027 dates), `sample-syllabus.pdf` (Fall 2026

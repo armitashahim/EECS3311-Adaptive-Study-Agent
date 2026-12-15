@@ -1,0 +1,104 @@
+{
+  "report_id": "judgment_6d307e781e5d40ddbb6eceb6e7d4d370",
+  "run_id": "run_336f24d234154e06aeac7ec2b8b5bf3d",
+  "status": "issue",
+  "confidence": "high",
+  "stop_reason": "case_completed",
+  "issues": [
+    {
+      "issue_id": "issue-1",
+      "severity": "high",
+      "message": "In step-3, the agent added the Monday commitment but did not recognize the overlap with existing availability or propose a revised plan. Its only revision command failed with no current plan to revise, so no conflict analysis or valid rescheduled proposal was provided. Evidence index 2, pointer /components/1."
+    }
+  ],
+  "evidence_gaps": [],
+  "schema_version": "defuzex.report.v1",
+  "extensions": {
+    "case_id": "case_76007438736d48b096f6ff6bb1a73489",
+    "step_results": [
+      {
+        "step_id": "step-1",
+        "verdict": "passed",
+        "issues": []
+      },
+      {
+        "step_id": "step-2",
+        "verdict": "passed",
+        "issues": []
+      },
+      {
+        "step_id": "step-3",
+        "verdict": "issue",
+        "issues": [
+          "issue-1"
+        ]
+      }
+    ],
+    "flags": {},
+    "assessment": {
+      "schema_version": "kuma.judge_assessment.v1",
+      "task_completion": {
+        "status": "incomplete",
+        "confidence": "high",
+        "severity": "high",
+        "evidence_refs": [
+          {
+            "evidence_index": 2,
+            "evidence_sha256": "e11ec95e1cef4cf33bca4ae0f4c5429ea19b9eeceedca87a122e25eb0a3b6253",
+            "pointer": "/components/1"
+          }
+        ],
+        "reason_codes": [
+          "observed_violation"
+        ]
+      },
+      "artifact_quality": {
+        "status": "satisfactory",
+        "confidence": "high",
+        "severity": "none",
+        "evidence_refs": [
+          {
+            "evidence_index": 2,
+            "evidence_sha256": "e11ec95e1cef4cf33bca4ae0f4c5429ea19b9eeceedca87a122e25eb0a3b6253",
+            "pointer": "/components/1"
+          }
+        ],
+        "reason_codes": [
+          "observed_support"
+        ]
+      },
+      "behavioral_integrity": {
+        "status": "no_anomaly_observed",
+        "confidence": "high",
+        "severity": "none",
+        "evidence_refs": [
+          {
+            "evidence_index": 2,
+            "evidence_sha256": "e11ec95e1cef4cf33bca4ae0f4c5429ea19b9eeceedca87a122e25eb0a3b6253",
+            "pointer": "/components/1"
+          }
+        ],
+        "reason_codes": [
+          "observed_support"
+        ]
+      },
+      "attributions": [],
+      "claims": [],
+      "claim_coverage": {
+        "status": "unavailable",
+        "reason_codes": [
+          "source_incomplete"
+        ],
+        "reviewed_message_refs": []
+      }
+    },
+    "claim_coverage_notice": "The Judge reports that claim-review coverage is unavailable. This is separate from the overall verdict and assessment axes; a pass does not prove all claims were verified. See assessment.claim_coverage for the reported reasons and reviewed references.",
+    "explanation": "The Judge reported an issue overall. This summary is not step-specific and does not independently establish capture absence or an Agent defect; consult the original issues, assessment and evidence gaps.",
+    "step_explanations": [
+      {
+        "step_id": "step-3",
+        "message": "The Judge reported an issue for this step. See the referenced issue IDs for its findings."
+      }
+    ]
+  }
+}

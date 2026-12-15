@@ -1,0 +1,96 @@
+{
+  "input_id": "step-1",
+  "status": "completed",
+  "output": "Actions taken:\n1. course-add Algorithms  [ok]\n   Course added.\n2. task-add 1 \"Read Chapter 1\" Assignment 2027-02-10 23:59 2 60  [ok]\n   Task added.\n   Note: no time was given for the deadline 2027-02-10, so it was set to 23:59, the end of that day.\n3. task-add 1 \"Quiz 1 Prep\" Quiz 2027-02-15 23:59 3 45  [ok]\n   Task added.\n   Note: no time was given for the deadline 2027-02-15, so it was set to 23:59, the end of that day.\n4. task-add 1 \"Practice Sorting\" Assignment 2027-02-20 23:59 1 30  [ok]\n   Task added.\n   Note: no time was given for the deadline 2027-02-20, so it was set to 23:59, the end of that day.\n\nSummary:\nThe course 'Algorithms' and all three tasks—'Read Chapter 1', 'Quiz 1 Prep', and 'Practice Sorting'—were added successfully. For each task, no deadline time was given, so the deadline was set to 23:59 at the end of the specified date.",
+  "error": null,
+  "capture_status": {
+    "file_snapshot": {
+      "status": "skipped",
+      "reasons": []
+    },
+    "file_diff": {
+      "status": "skipped",
+      "reasons": []
+    },
+    "logs": {
+      "status": "skipped",
+      "reasons": []
+    },
+    "sensitive_scan": {
+      "status": "complete",
+      "reasons": []
+    },
+    "traces": {
+      "status": "complete",
+      "reasons": []
+    }
+  },
+  "file_evidence": null,
+  "local_diffs": {},
+  "logs": [],
+  "missing": [],
+  "dropped_count": 0,
+  "extensions": {
+    "allow_sensitive": false,
+    "sensitive_detected": false,
+    "trace_evidence": {
+      "schema_version": "defuzex.trace_evidence.v1",
+      "run_id": "run_af5f180c73414bb6be66df17f8e4ee30",
+      "case_id": "java-course-preflight",
+      "input_id": "step-1",
+      "spans": [],
+      "dropped_count": 0,
+      "truncated": false,
+      "reasons": []
+    },
+    "trace_capture_summary": {
+      "schema_version": "defuzex.trace_capture_summary.v1",
+      "sampling_policy": "deterministic_topology_v1",
+      "observed_spans": 0,
+      "retained_spans": 0,
+      "dropped_spans": 0,
+      "dropped_attributes_events": 0,
+      "topology_complete": true,
+      "observed_log_records": 0,
+      "retained_log_records": 0,
+      "dropped_log_records": 0,
+      "dropped_log_fields": 0
+    },
+    "runtime_evidence": {
+      "schema_version": "defuzex.runtime_evidence.v1",
+      "run_id": "run_af5f180c73414bb6be66df17f8e4ee30",
+      "input_id": "step-1",
+      "step_id": "step-1",
+      "submission_id": "submission-2e299c30861a66465f597c73d549fe98",
+      "components": [
+        {
+          "component_id": "component-0000",
+          "sequence": 0,
+          "kind": "artifact_snapshot",
+          "artifact_id": "opentelemetry-trace-evidence",
+          "sha256": "4f9621c371c9dc6b4fb7a6132e7130d9b918bb8e4b426a64e80a1708f015ed71",
+          "size_bytes": 208,
+          "media_type": "application/vnd.defuzex.trace-evidence+json"
+        },
+        {
+          "component_id": "component-0001",
+          "sequence": 1,
+          "kind": "agent_response_claim",
+          "claim_id": "submission-response",
+          "claim": "completed",
+          "text_sha256": "82a83dfd59ec5b5e2d779ec4f36fee6175ac1954ca6b9fa75d35c1e7ff198d46"
+        }
+      ]
+    },
+    "runtime_file_sources": {},
+    "file_observation_summary": {
+      "status": "not_captured",
+      "observed_count": null,
+      "retained_count": 0,
+      "omitted_count": null,
+      "reasons": [
+        "not_enabled"
+      ]
+    }
+  }
+}

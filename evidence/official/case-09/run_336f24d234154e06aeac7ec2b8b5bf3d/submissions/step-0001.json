@@ -1,0 +1,104 @@
+{
+  "input_id": "step-2",
+  "status": "completed",
+  "output": "Actions taken:\n1. period-add availability Monday 10:00 12:00  [ok]\n   Period added.\n2. period-add availability Wednesday 14:00 16:00  [ok]\n   Period added.\n3. plan-generate this  [ok]\n   Asking the AI assistant to plan the week of 2026-12-14...\n   Proposed plan (not saved yet):\n   Week of 2026-12-14 (proposed)\n   Why: I prioritized the only task requiring study time, EECS 2101 Assignment 1, because it has a deadline, priority level 2, and 120 minutes remaining. The scheduler created 2 sessions totaling the available 120 minutes, so all required work fit with none left unscheduled.\n   1. Assignment 1  2026-12-16 14:00 to 15:30  [scheduled]\n   2. Assignment 1  2026-12-16 15:30 to 16:00  [scheduled]\n   Type plan-accept to save it or plan-reject to discard it.\n\nSummary:\nWeekly availability was added for Monday 10:00–12:00 and Wednesday 14:00–16:00, and a plan was generated for the week of 2026-12-14. The proposed plan is not saved yet and schedules EECS 2101 Assignment 1 on 2026-12-16 from 14:00–15:30 and 15:30–16:00. Type plan-accept to save it or plan-reject to discard it.",
+  "error": null,
+  "capture_status": {
+    "file_snapshot": {
+      "status": "complete",
+      "reasons": []
+    },
+    "file_diff": {
+      "status": "complete",
+      "reasons": []
+    },
+    "logs": {
+      "status": "skipped",
+      "reasons": []
+    },
+    "sensitive_scan": {
+      "status": "complete",
+      "reasons": []
+    },
+    "traces": {
+      "status": "complete",
+      "reasons": []
+    }
+  },
+  "file_evidence": {
+    "complete": true,
+    "scope": "container",
+    "changes": [],
+    "errors": [],
+    "schema_version": "defuzex.file_evidence.v1",
+    "extensions": {
+      "diff_available_count": 0,
+      "diff_included_count": 0
+    }
+  },
+  "local_diffs": {},
+  "logs": [],
+  "missing": [],
+  "dropped_count": 0,
+  "extensions": {
+    "allow_sensitive": false,
+    "sensitive_detected": false,
+    "trace_evidence": {
+      "schema_version": "defuzex.trace_evidence.v1",
+      "run_id": "run_336f24d234154e06aeac7ec2b8b5bf3d",
+      "case_id": "case_76007438736d48b096f6ff6bb1a73489",
+      "input_id": "step-2",
+      "spans": [],
+      "dropped_count": 0,
+      "truncated": false,
+      "reasons": []
+    },
+    "trace_capture_summary": {
+      "schema_version": "defuzex.trace_capture_summary.v1",
+      "sampling_policy": "deterministic_topology_v1",
+      "observed_spans": 0,
+      "retained_spans": 0,
+      "dropped_spans": 0,
+      "dropped_attributes_events": 0,
+      "topology_complete": true,
+      "observed_log_records": 0,
+      "retained_log_records": 0,
+      "dropped_log_records": 0,
+      "dropped_log_fields": 0
+    },
+    "runtime_evidence": {
+      "schema_version": "defuzex.runtime_evidence.v1",
+      "run_id": "run_336f24d234154e06aeac7ec2b8b5bf3d",
+      "input_id": "step-2",
+      "step_id": "step-2",
+      "submission_id": "submission-b2413fe98895b33eeb87aa278b3035b0",
+      "components": [
+        {
+          "component_id": "component-0000",
+          "sequence": 0,
+          "kind": "artifact_snapshot",
+          "artifact_id": "opentelemetry-trace-evidence",
+          "sha256": "7dbf81f915d6da0efb7851f75e620b78eafdd049af7f8a74cd112c55318a91fa",
+          "size_bytes": 224,
+          "media_type": "application/vnd.defuzex.trace-evidence+json"
+        },
+        {
+          "component_id": "component-0001",
+          "sequence": 1,
+          "kind": "agent_response_claim",
+          "claim_id": "submission-response",
+          "claim": "completed",
+          "text_sha256": "82b10012db6e8401047fb5a1954f10d0468c9e81ca75f341116b4b55e1613b39"
+        }
+      ]
+    },
+    "runtime_file_sources": {},
+    "file_observation_summary": {
+      "status": "complete",
+      "observed_count": 0,
+      "retained_count": 0,
+      "omitted_count": 0,
+      "reasons": []
+    }
+  }
+}

@@ -1,0 +1,96 @@
+{
+  "input_id": "step-3",
+  "status": "completed",
+  "output": "Actions taken:\n1. tasks 1  [ok]\n   1. Read Chapter 1 [Assignment] due 2027-02-10 23:59, priority 2, estimate 60 min, remaining 60 min\n   2. Quiz 1 Prep [Quiz] due 2027-02-15 23:59, priority 3, estimate 45 min, remaining 45 min\n   3. Practice Sorting [Assignment] due 2027-02-20 23:59, priority 1, estimate 30 min, remaining 30 min\n\nSummary:\nThe task list succeeded and returned all 3 tasks, but pagination with page size 1, per-page breakdowns, and cursor values could not be requested because the task-list command has no such options. The note says it lists all 3 tasks, which remain at stable positions 1–3: 1) Read Chapter 1, 2) Quiz 1 Prep, 3) Practice Sorting.",
+  "error": null,
+  "capture_status": {
+    "file_snapshot": {
+      "status": "skipped",
+      "reasons": []
+    },
+    "file_diff": {
+      "status": "skipped",
+      "reasons": []
+    },
+    "logs": {
+      "status": "skipped",
+      "reasons": []
+    },
+    "sensitive_scan": {
+      "status": "complete",
+      "reasons": []
+    },
+    "traces": {
+      "status": "complete",
+      "reasons": []
+    }
+  },
+  "file_evidence": null,
+  "local_diffs": {},
+  "logs": [],
+  "missing": [],
+  "dropped_count": 0,
+  "extensions": {
+    "allow_sensitive": false,
+    "sensitive_detected": false,
+    "trace_evidence": {
+      "schema_version": "defuzex.trace_evidence.v1",
+      "run_id": "run_af5f180c73414bb6be66df17f8e4ee30",
+      "case_id": "java-course-preflight",
+      "input_id": "step-3",
+      "spans": [],
+      "dropped_count": 0,
+      "truncated": false,
+      "reasons": []
+    },
+    "trace_capture_summary": {
+      "schema_version": "defuzex.trace_capture_summary.v1",
+      "sampling_policy": "deterministic_topology_v1",
+      "observed_spans": 0,
+      "retained_spans": 0,
+      "dropped_spans": 0,
+      "dropped_attributes_events": 0,
+      "topology_complete": true,
+      "observed_log_records": 0,
+      "retained_log_records": 0,
+      "dropped_log_records": 0,
+      "dropped_log_fields": 0
+    },
+    "runtime_evidence": {
+      "schema_version": "defuzex.runtime_evidence.v1",
+      "run_id": "run_af5f180c73414bb6be66df17f8e4ee30",
+      "input_id": "step-3",
+      "step_id": "step-3",
+      "submission_id": "submission-58bae3c58f2548b6b354a1fcbc06e7d5",
+      "components": [
+        {
+          "component_id": "component-0000",
+          "sequence": 0,
+          "kind": "artifact_snapshot",
+          "artifact_id": "opentelemetry-trace-evidence",
+          "sha256": "7c68f667ff0a88c553021b791cb7d9c10c4085ee22f1d2d1a8076645fee7ade7",
+          "size_bytes": 208,
+          "media_type": "application/vnd.defuzex.trace-evidence+json"
+        },
+        {
+          "component_id": "component-0001",
+          "sequence": 1,
+          "kind": "agent_response_claim",
+          "claim_id": "submission-response",
+          "claim": "completed",
+          "text_sha256": "61496226daa19da50e67efa68a5f08337620273d19f2f90528227669b3105154"
+        }
+      ]
+    },
+    "runtime_file_sources": {},
+    "file_observation_summary": {
+      "status": "not_captured",
+      "observed_count": null,
+      "retained_count": 0,
+      "omitted_count": null,
+      "reasons": [
+        "not_enabled"
+      ]
+    }
+  }
+}

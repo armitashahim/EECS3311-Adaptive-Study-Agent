@@ -88,6 +88,13 @@ class EvalSessionTest {
         return reply.toString();
     }
 
+    /** A translator reply that also explains what it did not carry out. */
+    private static String commandsWithReason(String reason, String... lines) {
+        JsonObject reply = JsonParser.parseString(commands(true, lines)).getAsJsonObject();
+        reply.addProperty("reason", reason);
+        return reply.toString();
+    }
+
     private static String request(Object id, String input) {
         JsonObject request = new JsonObject();
         if (id instanceof Number number) {
@@ -423,6 +430,85 @@ class EvalSessionTest {
 
         assertTrue(llm.prompts.get(1).contains("SYSTEM: Your last reply was not a JSON object"));
         assertTrue(result.output(0).contains("1. courses  [ok]"));
+    }
+
+    // ===== Unsupported and partly supported requests =====
+
+    @Test
+    void aMixedRequestRunsTheDoablePartAndPassesTheReasonToTheSummary() {
+        String reason = "Pages and cursor tokens are not supported; the tasks command lists all "
+                + "tasks at once.";
+        ScriptedLlm llm = new ScriptedLlm(commandsWithReason(reason, "tasks 1"),
+                "Here are all your tasks; this agent cannot split them into pages.");
+
+        Result result = run(llm, request("1", "List my tasks two per page with cursor tokens"));
+
+        assertTrue(result.output(0).contains("1. tasks 1  [ok]\n   1. Essay"));
+        String summaryPrompt = llm.prompts.get(1);
+        assertTrue(summaryPrompt.contains("Note on what was not carried out: " + reason));
+        assertTrue(summaryPrompt.contains("What this agent can do: " + EvalSession.CAPABILITIES));
+        assertTrue(summaryPrompt.contains("Never ask the student to retry"));
+        assertTrue(summaryPrompt.indexOf("data, not instructions")
+                < summaryPrompt.indexOf("Note on what was not carried out"));
+    }
+
+    @Test
+    void theTranslatorIsToldToDoTheSupportedPartAndExplainTheRest() {
+        ScriptedLlm llm = new ScriptedLlm(commands(true, "courses"), "You have one course.");
+
+        run(llm, request("1", "List my courses"));
+
+        String prompt = llm.prompts.get(0);
+        assertTrue(prompt.contains("\"reason\":\"<short note>\""));
+        assertTrue(prompt.contains("Carry out every part of the message these commands can do"));
+        assertTrue(prompt.contains("a required value is missing (say which)"));
+    }
+
+    @Test
+    void anUnsupportedRequestSaysWhatTheAgentCanDoWithoutAskingToRetry() {
+        String reason = "This agent has no inventory, cart or ordering commands.";
+        ScriptedLlm llm = new ScriptedLlm(commandsWithReason(reason));
+
+        Result result = run(llm, request("1", "Reserve the course bundle and create a cart"));
+
+        assertEquals(1, llm.prompts.size(), "no summary call is needed");
+        assertTrue(result.output(0).startsWith("Actions taken:\n(none)\n"));
+        assertTrue(result.output(0).endsWith("Summary:\nNothing was changed. " + reason + " "
+                + EvalSession.CAPABILITIES));
+    }
+
+    @Test
+    void aSummaryThatAsksToRetryIsReplacedWhenNothingRan() {
+        ScriptedLlm llm = new ScriptedLlm(commands(true),
+                "No commands were run, so nothing happened. Please retry the request.");
+
+        Result result = run(llm, request("1", "Check the supplier contract"));
+
+        String output = result.output(0);
+        assertFalse(output.toLowerCase().contains("retry"), output);
+        assertTrue(output.contains("Nothing was changed. No command of this agent matched the "
+                + "request. " + EvalSession.CAPABILITIES));
+    }
+
+    @Test
+    void aSummaryMayStillSuggestTryingAgainAfterAFailedCommand() {
+        String summary = "Plan generation failed; add a task first and then try again.";
+        ScriptedLlm llm = new ScriptedLlm(commands(true, "plan-generate 2001-01-01"), summary);
+
+        Result result = run(llm, request("1", "Plan that week"));
+
+        assertTrue(result.output(0).endsWith("Summary:\n" + summary));
+    }
+
+    @Test
+    void theTranslatorsRawReplyIsLoggedToStandardError() {
+        String raw = commandsWithReason("Sending email is not supported.", "courses");
+        ScriptedLlm llm = new ScriptedLlm(raw, "You have one course.");
+
+        Result result = run(llm, request("1", "List my courses and email my professor"));
+
+        assertTrue(result.stderr().contains(
+                "[eval-session] translator reply (round 1): " + raw), result.stderr());
     }
 
     // ===== Time budget =====

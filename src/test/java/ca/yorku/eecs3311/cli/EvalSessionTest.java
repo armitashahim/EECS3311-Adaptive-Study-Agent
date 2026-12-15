@@ -511,6 +511,86 @@ class EvalSessionTest {
                 "[eval-session] translator reply (round 1): " + raw), result.stderr());
     }
 
+    // ===== Deadlines without a time =====
+
+    private AcademicTask taskTitled(String title) {
+        return repository.getTasks().stream().filter(task -> task.getTitle().equals(title))
+                .findFirst().orElseThrow();
+    }
+
+    @Test
+    void aDeadlineDateWithoutATimeIsSetToTheEndOfThatDayAndTheReplySaysSo() {
+        ScriptedLlm llm = new ScriptedLlm(
+                commands(true, "task-add 1 \"Final Exam\" Exam 2030-06-20 00:00 3 120"),
+                "Added Final Exam.");
+
+        Result result = run(llm, request("1", "Add a task to course 1: title 'Final Exam', type "
+                + "Exam, deadline 2030-06-20, priority 3, estimated minutes 120."));
+
+        assertEquals(LocalDateTime.of(2030, 6, 20, 23, 59), taskTitled("Final Exam").getDeadline());
+        String note = "Note: no time was given for the deadline 2030-06-20, so it was set to "
+                + "23:59, the end of that day.";
+        assertTrue(result.output(0).contains(
+                "1. task-add 1 \"Final Exam\" Exam 2030-06-20 23:59 3 120  [ok]\n   Task added.\n   "
+                        + note), result.output(0));
+        assertTrue(llm.prompts.get(1).contains(note), "the summary sees the note");
+    }
+
+    @Test
+    void aDeadlineTimeTheStudentGaveIsKept() {
+        ScriptedLlm llm = new ScriptedLlm(
+                commands(true, "task-add 1 Lab Assignment 2030-06-20 14:00 2 60"), "Added Lab.");
+
+        Result result = run(llm, request("1", "Add Lab to course 1, an Assignment due "
+                + "2030-06-20 at 14:00, priority 2, 60 minutes"));
+
+        assertEquals(LocalDateTime.of(2030, 6, 20, 14, 0), taskTitled("Lab").getDeadline());
+        assertFalse(result.output(0).contains("no time was given"));
+    }
+
+    @Test
+    void timesAreRecognizedOnlyNextToTheirDate() {
+        assertFalse(EvalSession.givesTimeFor("deadline 2027-04-20, priority 3", "2027-04-20"));
+        assertTrue(EvalSession.givesTimeFor("due 2027-04-20 at 5pm", "2027-04-20"));
+        assertTrue(EvalSession.givesTimeFor("at 09:30 on 2027-04-20", "2027-04-20"));
+        assertFalse(EvalSession.givesTimeFor("Add availability Monday 10:00 to 12:00 and "
+                + "Wednesday 14:00 to 16:00. Add a task due 2027-04-20, priority 3", "2027-04-20"));
+        assertTrue(EvalSession.givesTimeFor("due 2027-04-20 at 5 p.m. Thanks", "2027-04-20"));
+        assertTrue(EvalSession.givesTimeFor("due next Friday at noon", "2027-04-23"));
+        assertFalse(EvalSession.givesTimeFor("due next Friday", "2027-04-23"));
+    }
+
+    @Test
+    void taskEditAndRecommendAcceptDeadlinesAreCoveredToo() {
+        List<String> edit = new ArrayList<>(List.of(
+                "task-edit", "1", "1", "Essay", "Coursework", "2030-06-01", "00:00", "2"));
+        assertTrue(EvalSession.useEndOfDayIfNoTimeGiven("task-edit", edit,
+                "Move the essay deadline to 2030-06-01") != null);
+        assertEquals("23:59", edit.get(6));
+
+        List<String> accept = new ArrayList<>(List.of(
+                "recommend-accept", "1", "45", "2030-06-02", "08:00", "2"));
+        assertTrue(EvalSession.useEndOfDayIfNoTimeGiven("recommend-accept", accept,
+                "Add the review, 45 minutes, due 2030-06-02, priority 2") != null);
+        assertEquals("23:59", accept.get(4));
+
+        List<String> period = new ArrayList<>(List.of(
+                "period-add", "availability", "Monday", "09:00", "12:00"));
+        assertEquals(null, EvalSession.useEndOfDayIfNoTimeGiven("period-add", period, "Monday"));
+    }
+
+    @Test
+    void thePromptsStateTheEndOfDayRuleAndThatTasksHaveNoReviewStep() {
+        ScriptedLlm llm = new ScriptedLlm(commands(true, "courses"), "You have one course.");
+
+        run(llm, request("1", "List my courses"));
+
+        assertTrue(llm.prompts.get(0).contains(
+                "If a deadline has a date but no time, use 23:59 (the end of that day)"));
+        assertTrue(llm.prompts.get(1).contains("never offer a review or approval step for "
+                + "courses, tasks or availability"));
+    }
+
     // ===== Time budget =====
 
     /** A clock that only moves when the test advances it. */

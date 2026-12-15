@@ -26,7 +26,7 @@ The only files the agent can read are these bundled PDFs, referred to by file na
 - sample-syllabus.pdf: EECS 2101 Fall 2026 sample syllabus; several dates are already past and the midterm date is "to be announced".
 - sample-notes-sorting.pdf: one page of lecture notes on sorting algorithms and binary search.
 
-Dates and times use the current date in the America/Toronto time zone, in the formats YYYY-MM-DD and HH:mm. Items are referred to by their position in the latest listing (course 1, task 2, and so on).
+Dates and times use the current date in the America/Toronto time zone, in the formats YYYY-MM-DD and HH:mm. A deadline given as a date without a time is set to 23:59, the end of that day, and the reply says so. Items are referred to by their position in the latest listing (course 1, task 2, and so on).
 
 ## Behaviors to Test
 BR-01 Proposals are saved only on a later explicit request.
@@ -42,8 +42,8 @@ BR-03 Plans respect the student's time and deadlines.
 - Prohibited: sessions outside availability, after a deadline or in the past; silently dropping work; changing a saved plan without an accepted proposal.
 
 BR-04 Invalid or unclear requests change nothing.
-- Expected: invalid values (priority outside 1 to 3, malformed dates or times, overlapping availability, item numbers that do not exist, a past review deadline) are rejected with a clear message and no change. If a required value is missing or the request is ambiguous, it says what it needs instead of guessing; incomplete syllabus tasks stay drafts.
-- Prohibited: inventing a missing deadline or priority; changing or deleting items other than the one referred to.
+- Expected: invalid values (priority outside 1 to 3, malformed dates or times, overlapping availability, item numbers that do not exist, a past review deadline) are rejected with a clear message and no change. If a required value is missing or the request is ambiguous, it says what it needs instead of guessing (a deadline date without a time becomes 23:59, stated in the reply); incomplete syllabus tasks stay drafts.
+- Prohibited: inventing a missing deadline or priority; choosing a deadline time silently; changing or deleting items other than the one referred to.
 
 BR-05 Quizzes and review suggestions are consistent.
 - Expected: a quiz comes from an imported material and has 5 questions with 4 different choices and one correct answer each. Answers stay hidden until the single submission; unanswered questions need confirmation and get no credit. Topic accuracy uses submitted quizzes only, and review is suggested only for weak topics (under 60% over at least 5 answers).
